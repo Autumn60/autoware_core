@@ -369,6 +369,41 @@ TEST(TestSmartPoseBuffer, without_logger_fails_beyond_distance_tolerance)  // NO
   EXPECT_FALSE(result.has_value());
 }
 
+TEST(TestSmartPoseBuffer, keeps_old_poses_without_max_buffer_duration)  // NOLINT
+{
+  // Arrange
+  SmartPoseBuffer smart_pose_buffer(10.0, 100.0);
+  for (int32_t sec = 10; sec <= 20; ++sec) {
+    push_pose(smart_pose_buffer, sec, 0.1 * sec);
+  }
+
+  // Act
+  const auto result = smart_pose_buffer.interpolate(make_time(12, 500000000));
+
+  // Assert
+  EXPECT_TRUE(result.has_value());
+}
+
+TEST(TestSmartPoseBuffer, drops_poses_older_than_max_buffer_duration)  // NOLINT
+{
+  // Arrange
+  const double max_buffer_duration_sec = 5.0;
+  SmartPoseBuffer smart_pose_buffer(10.0, 100.0, max_buffer_duration_sec);
+  for (int32_t sec = 10; sec <= 20; ++sec) {
+    push_pose(smart_pose_buffer, sec, 0.1 * sec);
+  }
+
+  // Act
+  const auto dropped_result = smart_pose_buffer.interpolate(make_time(12, 500000000));
+  const auto kept_result = smart_pose_buffer.interpolate(make_time(18, 500000000));
+
+  // Assert
+  // Only the poses from 15 sec to 20 sec are kept.
+  EXPECT_FALSE(dropped_result.has_value());
+  ASSERT_TRUE(kept_result.has_value());
+  EXPECT_DOUBLE_EQ(kept_result->interpolated_pose.pose.pose.position.x, 1.85);
+}
+
 int main(int argc, char ** argv)
 {
   rclcpp::init(argc, argv);

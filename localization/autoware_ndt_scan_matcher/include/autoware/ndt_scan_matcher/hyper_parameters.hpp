@@ -70,6 +70,7 @@ struct HyperParameters
   {
     double initial_pose_timeout_sec{};
     double initial_pose_distance_tolerance_m{};
+    double pose_buffer_max_duration_sec{};
     double initial_to_result_distance_tolerance_m{};
     double critical_upper_bound_exe_time_ms{};
     int64_t skipping_publish_num{};
@@ -147,6 +148,8 @@ public:
       node->declare_parameter<double>("validation.initial_pose_timeout_sec");
     validation.initial_pose_distance_tolerance_m =
       node->declare_parameter<double>("validation.initial_pose_distance_tolerance_m");
+    validation.pose_buffer_max_duration_sec =
+      node->declare_parameter<double>("validation.pose_buffer_max_duration_sec");
     validation.initial_to_result_distance_tolerance_m =
       node->declare_parameter<double>("validation.initial_to_result_distance_tolerance_m");
     validation.critical_upper_bound_exe_time_ms =

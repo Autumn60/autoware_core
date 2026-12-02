@@ -21,6 +21,7 @@
 #include <geometry_msgs/msg/pose_with_covariance_stamped.hpp>
 
 #include <deque>
+#include <limits>
 #include <optional>
 
 namespace autoware::localization_util
@@ -39,11 +40,17 @@ public:
   };
 
   SmartPoseBuffer() = delete;
+  // max_buffer_duration_sec: push_back() drops poses older than this span from the newest pose.
+  // Without it, the buffer relies on pop_old() alone and grows without bound while pop_old() is not
+  // called (e.g. the sensor input stops). Unlimited by default.
   SmartPoseBuffer(
     const rclcpp::Logger & logger, const double & pose_timeout_sec,
-    const double & pose_distance_tolerance_meters);
+    const double & pose_distance_tolerance_meters,
+    const double & max_buffer_duration_sec = std::numeric_limits<double>::infinity());
   // A buffer that logs nothing, for users without a ROS logger.
-  SmartPoseBuffer(const double & pose_timeout_sec, const double & pose_distance_tolerance_meters);
+  SmartPoseBuffer(
+    const double & pose_timeout_sec, const double & pose_distance_tolerance_meters,
+    const double & max_buffer_duration_sec = std::numeric_limits<double>::infinity());
 
   std::optional<InterpolateResult> interpolate(const rclcpp::Time & target_ros_time);
 
@@ -60,6 +67,7 @@ private:
 
   const double pose_timeout_sec_;
   const double pose_distance_tolerance_meters_;
+  const double max_buffer_duration_sec_;
 
   [[nodiscard]] bool validate_time_stamp_difference(
     const rclcpp::Time & target_time, const rclcpp::Time & reference_time,

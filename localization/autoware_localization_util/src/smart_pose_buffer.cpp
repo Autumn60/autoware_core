@@ -18,18 +18,21 @@ namespace autoware::localization_util
 {
 SmartPoseBuffer::SmartPoseBuffer(
   const rclcpp::Logger & logger, const double & pose_timeout_sec,
-  const double & pose_distance_tolerance_meters)
+  const double & pose_distance_tolerance_meters, const double & max_buffer_duration_sec)
 : logger_(logger),
   pose_timeout_sec_(pose_timeout_sec),
-  pose_distance_tolerance_meters_(pose_distance_tolerance_meters)
+  pose_distance_tolerance_meters_(pose_distance_tolerance_meters),
+  max_buffer_duration_sec_(max_buffer_duration_sec)
 {
 }
 
 SmartPoseBuffer::SmartPoseBuffer(
-  const double & pose_timeout_sec, const double & pose_distance_tolerance_meters)
+  const double & pose_timeout_sec, const double & pose_distance_tolerance_meters,
+  const double & max_buffer_duration_sec)
 : logger_(std::nullopt),
   pose_timeout_sec_(pose_timeout_sec),
-  pose_distance_tolerance_meters_(pose_distance_tolerance_meters)
+  pose_distance_tolerance_meters_(pose_distance_tolerance_meters),
+  max_buffer_duration_sec_(max_buffer_duration_sec)
 {
 }
 
@@ -117,6 +120,14 @@ void SmartPoseBuffer::push_back(const PoseWithCovarianceStamped::ConstSharedPtr 
     }
   }
   pose_buffer_.push_back(pose_msg_ptr);
+
+  // Drop poses older than max_buffer_duration_sec_ from the newest pose.
+  const rclcpp::Time newest_time = pose_buffer_.back()->header.stamp;
+  while (pose_buffer_.size() > 1 &&
+         (newest_time - rclcpp::Time(pose_buffer_.front()->header.stamp)).seconds() >
+           max_buffer_duration_sec_) {
+    pose_buffer_.pop_front();
+  }
 }
 
 void SmartPoseBuffer::pop_old(const rclcpp::Time & target_ros_time)

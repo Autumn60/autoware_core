@@ -125,8 +125,9 @@ NDTScanMatcher::NDTScanMatcher(const rclcpp::NodeOptions & options)
         std::bind(&NDTScanMatcher::callback_regularization_pose, this, std::placeholders::_1),
         initial_pose_sub_opt);
     const double value_as_unlimited = 1000.0;
-    regularization_pose_buffer_ =
-      std::make_unique<SmartPoseBuffer>(this->get_logger(), value_as_unlimited, value_as_unlimited);
+    regularization_pose_buffer_ = std::make_unique<SmartPoseBuffer>(
+      this->get_logger(), value_as_unlimited, value_as_unlimited,
+      param_.validation.pose_buffer_max_duration_sec);
 
     diagnostics_regularization_pose_ =
       std::make_unique<DiagnosticsInterface>(this, "regularization_pose_subscriber_status");
@@ -195,7 +196,8 @@ NDTScanMatcher::NDTScanMatcher(const rclcpp::NodeOptions & options)
 
   initial_pose_buffer_ = std::make_unique<SmartPoseBuffer>(
     this->get_logger(), param_.validation.initial_pose_timeout_sec,
-    param_.validation.initial_pose_distance_tolerance_m);
+    param_.validation.initial_pose_distance_tolerance_m,
+    param_.validation.pose_buffer_max_duration_sec);
 
   // ROS-dependent resources for the map update module are owned by this node.
   loaded_pcd_pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>(

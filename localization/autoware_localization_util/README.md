@@ -47,8 +47,12 @@ using autoware::localization_util::SmartPoseBuffer;
 std::unique_ptr<autoware::localization_util::SmartPoseBuffer> initial_pose_buffer_;
 initial_pose_buffer_ = std::make_unique<SmartPoseBuffer>(
     this->get_logger(), param_.validation.initial_pose_timeout_sec,
-    param_.validation.initial_pose_distance_tolerance_m);
+    param_.validation.initial_pose_distance_tolerance_m,
+    param_.validation.pose_buffer_max_duration_sec);
 ```
+
+The last argument `max_buffer_duration_sec` is optional (unlimited by default).
+`push_back()` drops poses older than this span from the newest pose, so that the buffer does not grow without bound while `pop_old()` is not called (e.g. the sensor input stops).
 
 interpolate and pop out old pose message
 
